@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login / Sign Up</title>
+  <link rel="stylesheet" href="LoginPage.css">
+</head>
+<body>
+
+  <div class="window">
+    <!-- Header with working cross button -->
+    <div class="window-header">
+      <div class="dots"><span></span><span></span><span></span></div>
+      <span>Legal Metrology Portal</span>
+      <button type="button" class="close-btn" onclick="closeWindow()">✕</button>
+    </div>
+
+    <!-- Auth Card -->
+    <div class="auth-body">
+      <div class="tabs">
+        <button type="button" id="loginTab" class="tab active" onclick="switchMode('login')">Login</button>
+        <button type="button" id="signupTab" class="tab" onclick="switchMode('signup')">Sign Up</button>
+      </div>
+
+      <form id="authForm" onsubmit="handleSubmit(event)">
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="Enter your email" required>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Enter your password" required>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn-submit">Login</button>
+      </form>
+
+      <p class="footer-note" id="footerNote">
+        Don't have an account? <span onclick="switchMode('signup')">Sign up here</span>
+      </p>
+    </div>
+  </div>
+
+  <script src="LoginPage.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Legal Metrology Compliance</title>
+  <link rel="stylesheet" href="./Frontend/index.css">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="brand">⚖️ LegalMetrology AI</div>
+    <button id="openModalBtn" class="btn-primary">Login</button>
+  </header>
+
+  <!-- Main Container -->
+  <main class="container">
+    <section class="card text-center">
+      <h2>"Ensuring Transparency, Fair Trade & Consumer Protection"</h2>
+      <p>Automated verification under Legal Metrology Rules, 2011.</p>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h3>Mandatory Declarations Checked:</h3>
+        <ul>
+          <li>✔️ Manufacturer / Packer / Importer Info</li>
+          <li>✔️ Net Quantity & Standard Units</li>
+          <li>✔️ Maximum Retail Price (MRP)</li>
+          <li>✔️ Month & Year of Packing/Import</li>
+          <li>✔️ Consumer Care Details</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h3>Image / Barcode Upload</h3>
+        <input type="file" id="imageInput" accept="image/*">
+        <div id="previewBox" class="preview">No image selected</div>
+        <button class="btn-primary full-width" onclick="scanLabel()">Scan & Verify</button>
+      </section>
+    </div>
+
+    <section class="card">
+      <h3>Inspection Report & Result</h3>
+      <div id="resultContent">Upload a label and click "Scan & Verify".</div>
+    </section>
+
+    <footer class="card">
+      <h3>About Us</h3>
+      <p>Automated compliance assessment system for packaged commodities to ensure statutory legal metrology compliance across Indian markets.</p>
+    </footer>
+  </main>
+
+  <!-- Login Modal Popup -->
+  <div id="loginModal" class="modal-overlay">
+    <div class="modal-frame">
+      <iframe src="./Frontend/LoginPage.html"></iframe>
+    </div>
+  </div>
+
+  <script src="./Frontend/index.js"></script>
+</body>
+</html>
