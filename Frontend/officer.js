@@ -75,6 +75,6 @@ function downloadReport(reportId) {
 function logout() {
   const confirmLogout = confirm('Are you sure you want to log out of the Officer Console?');
   if (confirmLogout) {
-    window.location.href = 'index.html';
+    window.location.href = '../index.html';
   }
 }
