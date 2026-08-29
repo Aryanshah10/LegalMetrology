@@ -20,7 +20,7 @@ window.logout = async function() {
 }
 
 // Switch dynamic feature views in the main area
-function switchFeature(featureId, navElement) {
+window.switchFeature =  (featureId, navElement) => {
   // 1. Hide all feature views
   const views = document.querySelectorAll('.feature-view');
   views.forEach(view => view.classList.remove('active'));
@@ -54,7 +54,7 @@ function switchFeature(featureId, navElement) {
 }
 
 // Verification simulation function
-function verifyRule() {
+window.verifyRule = () => {
   const input = document.getElementById('verifyInput').value.trim();
   const resultBox = document.getElementById('verifyResult');
 
@@ -74,7 +74,7 @@ function verifyRule() {
 }
 
 // Barcode saving simulation
-function saveBarcode() {
+window.saveBarcode = () => {
   const code = document.getElementById('manualBarcode').value.trim();
   const file = document.getElementById('barcodeFile').files[0];
 
@@ -88,12 +88,12 @@ function saveBarcode() {
 }
 
 // Download PDF report simulation
-function downloadReport(reportId) {
+window.downloadReport = (reportId) => {
   alert(`Generating and downloading compliance certificate for ${reportId}...`);
 }
 
 // Logout action - returns to the main landing index page
-function logout() {
+window.logout = () => {
   const confirmLogout = confirm('Are you sure you want to log out of the Officer Console?');
   if (confirmLogout) {
     window.location.href = '../index.html';
