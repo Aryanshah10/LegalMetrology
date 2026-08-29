@@ -20,7 +20,7 @@ window.logout = async function() {
 }
 
 // Switch dynamic feature views in the main area
-function switchFeature(featureId, navElement) {
+window.switchFeature = function(featureId, navElement) {
   // 1. Hide all feature views
   const views = document.querySelectorAll('.feature-view');
   views.forEach(view => view.classList.remove('active'));
@@ -51,10 +51,9 @@ function switchFeature(featureId, navElement) {
   if (headerTitle && featureNames[featureId]) {
     headerTitle.textContent = featureNames[featureId];
   }
-}
+};
 
-// Verification simulation function
-function verifyRule() {
+window.verifyRule = function() {
   const input = document.getElementById('verifyInput').value.trim();
   const resultBox = document.getElementById('verifyResult');
 
@@ -71,10 +70,9 @@ function verifyRule() {
       <li>⚠️ Consumer care email is valid; contact helpline pending verification.</li>
     </ul>
   `;
-}
+};
 
-// Barcode saving simulation
-function saveBarcode() {
+window.saveBarcode = function() {
   const code = document.getElementById('manualBarcode').value.trim();
   const file = document.getElementById('barcodeFile').files[0];
 
@@ -85,17 +83,8 @@ function saveBarcode() {
 
   alert(`Barcode recorded successfully into the Legal Metrology national repository.`);
   document.getElementById('manualBarcode').value = '';
-}
+};
 
-// Download PDF report simulation
-function downloadReport(reportId) {
+window.downloadReport = function(reportId) {
   alert(`Generating and downloading compliance certificate for ${reportId}...`);
-}
-
-// Logout action - returns to the main landing index page
-function logout() {
-  const confirmLogout = confirm('Are you sure you want to log out of the Officer Console?');
-  if (confirmLogout) {
-    window.location.href = 'index.html';
-  }
-}
+};
