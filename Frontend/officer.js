@@ -1,3 +1,24 @@
+import { supabase } from './supabaseClient.js';
+
+// Protect the officer route
+async function checkAuth() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+        // Redirect unauthorized users back to login
+        window.location.href = './login.html'; 
+    }
+}
+checkAuth();
+
+// Expose logout to the global window object since it is called via an inline onclick in the HTML
+window.logout = async function() {
+    const confirmLogout = confirm('Are you sure you want to log out of the Officer Console?');
+    if (confirmLogout) {
+        await supabase.auth.signOut();
+        window.location.href = '../index.html';
+    }
+}
+
 // Switch dynamic feature views in the main area
 function switchFeature(featureId, navElement) {
   // 1. Hide all feature views

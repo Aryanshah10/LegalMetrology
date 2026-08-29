@@ -1,11 +1,33 @@
+import { supabase } from './supabaseClient.js';
+
 document.querySelector('.intro').textContent = 'Verify packaged commodities against Legal Metrology Rules, 2011 with smart label scanning to quickly detect missing, incorrect, or non-compliant declarations.';
 document.querySelector('.tabs')?.remove();
 document.querySelector('.forgot')?.remove();
 document.querySelector('.social')?.remove();
-document.querySelector('form')?.addEventListener('submit', event => {
+
+document.querySelector('form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     if (!form.checkValidity()) return form.reportValidity();
-    sessionStorage.setItem('legalMetrologySignedIn', 'true');
-    window.location.href = 'index.html';
+
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+
+    const isValidCode = /^\d{8}$/.test(username);
+    if (!isValidCode) {
+        return alert('Your code must be exactly 8 numbers.');
+    }
+
+    // Format for Supabase behind the scenes
+    const email = `${username}@lm.com`; 
+
+    try {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        
+        // Redirecting to the officer dashboard upon successful login
+        window.location.href = './officer.html'; 
+    } catch (error) {
+        alert('Login failed: ' + error.message); 
+    }
 });

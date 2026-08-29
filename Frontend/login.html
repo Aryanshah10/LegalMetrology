@@ -62,14 +62,18 @@
         <h2>Welcome back</h2>
         <p class="sign-up">Sign up to start your compliance check.</p>
         <form>
-          <div class="field"><label>E-mail address</label><input placeholder="your@email.de" required
-              autocomplete="email" type="email"></div>
-          <div class="field"><label>password <span class="forgot">Forget?</span></label>
-            <div class="password-wrap"><input placeholder="Your password" autocomplete="current-password"
-                type="password"><button class="eye" type="button">◉</button></div>
-          </div><button class="submit" type="submit">Log in →</button>
-          <div class="social"><button class="google-button" type="button"><span class="google-g">G</span>Continue with
-              Google</button></div>
+          <div class="field">
+            <label>8-Digit Officer ID</label>
+            <input id="username" placeholder="Enter 8-digit code" required type="text" pattern="\d{8}" minlength="8" maxlength="8" title="Please enter exactly 8 numeric digits.">
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <div class="password-wrap">
+              <input id="password" placeholder="Your password" autocomplete="current-password" type="password">
+              <button class="eye" type="button"></button>
+            </div>
+          </div>
+          <button class="submit" type="submit">Log in →</button>
         </form>
         <p class="terms">By registering, you agree to our <a href="#">terms of use</a> and <a href="#">privacy
             policy</a>.</p>
@@ -77,6 +81,6 @@
     </section>
   </div>
 </body>
-<script src="./login.js"></script>
+<script type="module" src="./login.js"></script>
 
 </html>
