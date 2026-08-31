@@ -10,6 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="leaflet/leaflet.css" />
     <link rel="stylesheet" href="officer.css" />
   </head>
   <body>
@@ -174,11 +175,7 @@
             </p>
 
             <div class="panel-card">
-              <div class="mock-map">
-                <div class="map-zone zone-high">North Zone: 42 Violations</div>
-                <div class="map-zone zone-med">Central Zone: 18 Violations</div>
-                <div class="map-zone zone-low">South Zone: 6 Violations</div>
-              </div>
+              <div id="heatmap-map"></div>
             </div>
           </section>
 
@@ -252,6 +249,8 @@
       </div>
     </div>
 
-    <script type="module" src="officer.js"></script>
+    <script src="leaflet/leaflet.js"></script>
+<script type="module" src="heatmap.js"></script>
+<script type="module" src="officer.js"></script>
   </body>
 </html>

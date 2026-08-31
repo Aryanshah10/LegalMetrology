@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient.js';
+import { initHeatmap } from './heatmap.js';
 
 // Protect the officer route
 async function checkAuth() {
@@ -50,6 +51,11 @@ window.switchFeature = function(featureId, navElement) {
   const headerTitle = document.getElementById('headerFeatureTitle');
   if (headerTitle && featureNames[featureId]) {
     headerTitle.textContent = featureNames[featureId];
+  }
+
+  // 5. Initialize (or resize) the Leaflet heatmap only when its view is opened
+  if (featureId === 'heatmap') {
+    initHeatmap();
   }
 };
 
