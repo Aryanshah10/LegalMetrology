@@ -19,7 +19,7 @@ document.querySelector('form')?.addEventListener('submit', async (event) => {
     }
 
     // Format for Supabase behind the scenes
-    const email = `${username}@lm.com`; 
+    const email = `${username}@legalmetrology.gov.in`; 
 
     try {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
