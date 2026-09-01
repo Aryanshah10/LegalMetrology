@@ -1,5 +1,7 @@
 import { supabase } from './supabaseClient.js';
 
+const L = window.L || window.leaflet;
+
 // --- Tunable constants ---
 const STATE_PROPERTY_KEY = 'NAME_1'; // change if your GeoJSON uses a different key
 const GEOJSON_PATH = './india_states.geojson';

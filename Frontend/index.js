@@ -6,7 +6,7 @@ async function checkUser() {
 
     if (session && loginBtn) {
         loginBtn.textContent = 'Dashboard';
-        loginBtn.href = './Frontend/officer.html';
+        loginBtn.href = '/Frontend/officer.html';
     }
 }
 
@@ -120,3 +120,48 @@ imageUpload.addEventListener('change', function () {
 });
 
 renderPreviews();
+
+startCheck.addEventListener('click', async () => {
+    if (selectedFiles.length === 0) return;
+
+    startCheck.disabled = true;
+    const originalText = startCheck.textContent;
+    startCheck.textContent = 'Processing Labels (Please Wait)...';
+
+    const formData = new FormData();
+    selectedFiles.forEach((file) => {
+        formData.append('images', file);
+    });
+
+    try {
+        const response = await fetch('/api/check', {
+            method: 'POST',
+            body: formData,
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(data.detail || `Server error: ${response.status} ${response.statusText}`);
+        }
+        
+        if (data.status === 'success') {
+            const resultMsg = data.compliant 
+                ? '✅ Compliant: All mandatory declarations present.' 
+                : '❌ Non-compliant: Issues found in the label declarations.';
+            
+            alert(`Compliance Check Complete!\n\n${resultMsg}\n\nClick OK to download the detailed PDF report.`);
+            // Trigger PDF download
+            window.open(data.pdf_url, '_blank');
+        } else {
+            alert(data.detail || 'Error during processing.');
+        }
+
+    } catch (error) {
+        console.error(error);
+        alert('Failed to run compliance check: ' + error.message);
+    } finally {
+        startCheck.disabled = false;
+        startCheck.textContent = originalText;
+    }
+});
