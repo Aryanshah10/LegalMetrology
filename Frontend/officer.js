@@ -1,5 +1,7 @@
 import { supabase } from './supabaseClient.js';
 import { initHeatmap } from './heatmap.js';
+import { initRepository } from './repository.js';
+import { initDashboard } from './dashboard.js';
 
 // Protect the officer route
 async function checkAuth() {
@@ -16,7 +18,7 @@ window.logout = async function() {
     const confirmLogout = confirm('Are you sure you want to log out of the Officer Console?');
     if (confirmLogout) {
         await supabase.auth.signOut();
-        window.location.href = '/';
+        window.location.href = '../index.html';
     }
 }
 
@@ -57,6 +59,11 @@ window.switchFeature = function(featureId, navElement) {
   if (featureId === 'heatmap') {
     initHeatmap();
   }
+
+  // 6. Initialize the repository (filters + table) only when its view is opened
+  if (featureId === 'repository') {
+    initRepository();
+  }
 };
 
 window.verifyRule = function() {
@@ -94,3 +101,5 @@ window.saveBarcode = function() {
 window.downloadReport = function(reportId) {
   alert(`Generating and downloading compliance certificate for ${reportId}...`);
 };
+
+initDashboard();

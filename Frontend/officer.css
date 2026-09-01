@@ -291,6 +291,14 @@ button {
   color: var(--danger);
 }
 
+.stats-grid { grid-template-columns: repeat(4, 1fr); }
+
+.stat-rate .stat-number { color: var(--blue-soft); }
+
+@media (max-width: 850px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
 .panel-card {
   padding: clamp(23px, 3vw, 38px);
 }
@@ -595,4 +603,39 @@ input::placeholder {
   background: rgba(24, 34, 55, .95);
   color: var(--ink);
   border: 1px solid var(--line);
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 1.4fr auto;
+  gap: 16px;
+  align-items: end;
+}
+
+.filter-grid .form-group select,
+.filter-grid .form-group input {
+  width: 100%;
+  border: 1px solid var(--line);
+  outline: none;
+  padding: 11px 13px;
+  background: rgba(17, 24, 39, .62);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.filter-grid .form-group label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--blue-soft);
+  font: 500 10px 'DM Mono', monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.filter-btn {
+  height: 42px;
+}
+
+@media (max-width: 850px) {
+  .filter-grid { grid-template-columns: 1fr 1fr; }
 }
