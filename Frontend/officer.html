@@ -18,7 +18,7 @@
   <div class="dashboard-layout">
     <!-- Left Sidebar Menu -->
     <aside class="sidebar">
-      <a href="/" class="sidebar-top" style="text-decoration: none; color: inherit;">
+      <a href="../index.html" class="sidebar-top" style="text-decoration: none; color: inherit;">
         <div class="brand-logo">LM</div>
         <div class="brand-copy">
           <strong>LegalMetrology</strong><span>Officer portal</span>
@@ -124,17 +124,32 @@
           </p>
 
           <div class="panel-card">
-            <h3>Verify Packaging Label Data</h3>
+            <h3>Product Details</h3>
             <div class="form-row">
-              <input type="text" id="verifyInput" placeholder="Enter Product Name, Batch No, or Upload Reference" />
-              <button class="btn-primary" onclick="verifyRule()">
-                Verify Rules
-              </button>
+              <div class="form-group" style="flex:1;">
+                <label for="cvCommonName">Common / Generic Name</label>
+                <input type="text" id="cvCommonName" placeholder="e.g. Wheat Flour, Mustard Oil" />
+              </div>
+              <div class="form-group" style="flex:1;">
+                <label for="cvBrandName">Brand / Company Name</label>
+                <input type="text" id="cvBrandName" placeholder="e.g. Amul, Pure Beverages" />
+              </div>
             </div>
-            <div id="verifyResult" class="result-box">
-              Enter a batch number to view field-by-field verification
-              analysis.
+          </div>
+
+          <div class="panel-card">
+            <h3>Upload Label Photos</h3>
+            <div class="upload-box" id="cv-upload-box">
+              <input id="cv-image-upload" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+              <label for="cv-image-upload" class="upload-label" id="cv-upload-label">
+                <span class="upload-icon">↥</span>
+                <p class="upload-title">Choose an image</p>
+                <p class="upload-hint">PNG, JPG or WEBP · Up to 6 label photos</p>
+              </label>
+              <div class="preview-grid" id="cv-preview-grid" hidden></div>
             </div>
+            <div id="cv-file-name" aria-live="polite"></div>
+            <button type="button" class="check-btn" id="cv-start-check" disabled>Start Compliance Check</button>
           </div>
         </section>
 
@@ -240,6 +255,18 @@
                 </tr>
               </tbody>
             </table>
+
+            <div class="pagination-bar">
+              <div class="page-size-control">
+                <label for="pageSizeSelect">Show:</label>
+                <select id="pageSizeSelect">
+                  <option value="10">10</option>
+                  <option value="20" selected>20</option>
+                  <option value="30">30</option>
+                </select>
+              </div>
+              <div class="page-nav" id="pageNav"></div>
+            </div>
           </div>
         </section>
       </main>
@@ -247,10 +274,11 @@
   </div>
 
   <script src="leaflet/leaflet.js"></script>
-  <script type="module" src="heatmap.js"></script>
-  <script type="module" src="repository.js"></script>
-  <script type="module" src="dashboard.js"></script>
-  <script type="module" src="officer.js"></script>
+<script type="module" src="heatmap.js"></script>
+<script type="module" src="repository.js"></script>
+<script type="module" src="dashboard.js"></script>
+<script type="module" src="content-verification.js"></script>
+<script type="module" src="officer.js"></script>
 </body>
 
 </html>
