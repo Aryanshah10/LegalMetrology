@@ -121,20 +121,62 @@ imageUpload.addEventListener('change', function () {
 
 renderPreviews();
 
+const resultsContainer = document.getElementById('results-container');
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>'"]/g, 
+        tag => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            "'": '&#39;',
+            '"': '&quot;'
+        }[tag] || tag)
+    );
+}
+
+function resetAll() {
+    selectedFiles.forEach((file) => revokePreview(file));
+    selectedFiles.length = 0;
+    renderPreviews();
+    if (resultsContainer) {
+        resultsContainer.innerHTML = '';
+        resultsContainer.hidden = true;
+    }
+}
+
 startCheck.addEventListener('click', async () => {
     if (selectedFiles.length === 0) return;
 
     startCheck.disabled = true;
     const originalText = startCheck.textContent;
-    startCheck.textContent = 'Processing Labels (Please Wait)...';
+    startCheck.textContent = 'Processing Labels...';
+
+    if (resultsContainer) {
+        resultsContainer.hidden = false;
+        resultsContainer.innerHTML = `
+            <div class="results-loading">
+                <div class="spinner"></div>
+                <div>
+                    <strong>Scanning &amp; Verifying Labels...</strong>
+                    <div style="font-size:12px;opacity:0.8;margin-top:3px;">Running OCR &amp; checking Legal Metrology (Packaged Commodities) Rules</div>
+                </div>
+            </div>
+        `;
+    }
 
     const formData = new FormData();
     selectedFiles.forEach((file) => {
         formData.append('images', file);
     });
 
+    const API_BASE = window.location.port === '8000' || window.location.pathname.startsWith('/Frontend')
+        ? '' 
+        : 'http://localhost:8000';
+
     try {
-        const response = await fetch('/api/check', {
+        const response = await fetch(`${API_BASE}/api/check`, {
             method: 'POST',
             body: formData,
         });
@@ -146,20 +188,103 @@ startCheck.addEventListener('click', async () => {
         }
         
         if (data.status === 'success') {
-            const resultMsg = data.compliant 
-                ? '✅ Compliant: All mandatory declarations present.' 
-                : '❌ Non-compliant: Issues found in the label declarations.';
-            
-            alert(`Compliance Check Complete!\n\n${resultMsg}\n\nClick OK to download the detailed PDF report.`);
-            // Trigger PDF download
-            window.open(data.pdf_url, '_blank');
+            // Include both violations and warnings to display on the citizen home page
+            const allFlags = data.flags || [];
+            const issues = allFlags.filter(f => f.severity === 'violation' || f.severity === 'warning');
+
+            if (!resultsContainer) return;
+
+            if (issues.length > 0) {
+                // If there's at least one violation, we consider it non-compliant overall. 
+                // Otherwise, it might just be warnings.
+                const hasViolation = issues.some(f => f.severity === 'violation');
+                const headerTitle = hasViolation ? `Issues Detected (${issues.length})` : `Warnings (${issues.length})`;
+                const headerSub = hasViolation 
+                    ? "The product label violates mandatory provisions under the Legal Metrology (Packaged Commodities) Rules, 2011." 
+                    : "The product label is mostly compliant, but has some warnings or missing non-critical information.";
+                const headerClass = hasViolation ? "result-header--violation" : "result-header--compliant";
+                const headerIcon = hasViolation ? "⚠️" : "⚠️";
+
+                resultsContainer.innerHTML = `
+                    <div class="result-header ${headerClass}">
+                        <span class="result-status-icon">${headerIcon}</span>
+                        <div>
+                            <h3 class="result-status-title">${headerTitle}</h3>
+                            <p class="result-status-sub">${headerSub}</p>
+                        </div>
+                    </div>
+                    <div class="violations-list">
+                        ${issues.map((v, i) => {
+                            const isWarning = v.severity === 'warning';
+                            const badgeText = isWarning ? 'Warning' : 'Violation';
+                            // We can reuse violation-card styling or add inline styles for warning colors if needed
+                            const cardStyle = isWarning ? 'border-left-color: #fbbf24; background: rgba(251, 191, 36, 0.05); border-color: rgba(251, 191, 36, 0.22);' : '';
+                            const badgeStyle = isWarning ? 'color: #fbbf24;' : '';
+
+                            return `
+                            <div class="violation-card" style="${cardStyle}">
+                                <div class="violation-header-row">
+                                    <span class="violation-badge" style="${badgeStyle}">${badgeText} ${i + 1}</span>
+                                    <span class="violation-citation">${escapeHtml(v.rule_citation)}</span>
+                                </div>
+                                <div class="violation-message">${escapeHtml(v.message)}</div>
+                            </div>
+                            `;
+                        }).join('')}
+                    </div>
+                    <div class="results-actions">
+                        <button type="button" class="reset-btn" id="reset-check-btn" style="background: rgba(247, 249, 252, 0.1); border-color: var(--ink);">Check Another Label</button>
+                    </div>
+                `;
+            } else {
+                resultsContainer.innerHTML = `
+                    <div class="result-header result-header--compliant">
+                        <span class="result-status-icon">✅</span>
+                        <div>
+                            <h3 class="result-status-title">Compliant — No Issues Detected</h3>
+                            <p class="result-status-sub">All mandatory declarations are present and satisfy the Legal Metrology (Packaged Commodities) Rules, 2011.</p>
+                        </div>
+                    </div>
+                    <div class="results-actions">
+                        <button type="button" class="reset-btn" id="reset-check-btn" style="background: rgba(247, 249, 252, 0.1); border-color: var(--ink);">Check Another Label</button>
+                    </div>
+                `;
+            }
+
+            const resetBtn = document.getElementById('reset-check-btn');
+            if (resetBtn) {
+                resetBtn.addEventListener('click', resetAll);
+            }
+
+            // Smooth scroll to results
+            resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         } else {
-            alert(data.detail || 'Error during processing.');
+            if (resultsContainer) {
+                resultsContainer.innerHTML = `
+                    <div class="result-header result-header--violation">
+                        <span class="result-status-icon">❌</span>
+                        <div>
+                            <h3 class="result-status-title">Inspection Failed</h3>
+                            <p class="result-status-sub">${escapeHtml(data.detail || 'An unexpected error occurred while processing the labels.')}</p>
+                        </div>
+                    </div>
+                `;
+            }
         }
 
     } catch (error) {
         console.error(error);
-        alert('Failed to run compliance check: ' + error.message);
+        if (resultsContainer) {
+            resultsContainer.innerHTML = `
+                <div class="result-header result-header--violation">
+                    <span class="result-status-icon">❌</span>
+                    <div>
+                        <h3 class="result-status-title">Connection Error</h3>
+                        <p class="result-status-sub">Could not connect to the compliance verification server (${escapeHtml(error.message)}). Ensure the backend is running.</p>
+                    </div>
+                </div>
+            `;
+        }
     } finally {
         startCheck.disabled = false;
         startCheck.textContent = originalText;

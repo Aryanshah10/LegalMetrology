@@ -172,6 +172,10 @@ async def check_compliance(images: List[UploadFile] = File(...)):
         "manufacturer_email": list(ext.manufacturer_email),
         "toll_free_numbers": list(ext.toll_free_numbers),
         "dates_found": ext.dates_found,
+        "mfg_date": ext.mfg_date,
+        "exp_date": ext.exp_date,
+        "batch_number": ext.batch_number,
+        "usp_value": ext.usp_value,
     }
     
     flags_list = []

@@ -53,6 +53,9 @@ def generate_pdf_report(
     cell_bold_style = ParagraphStyle(
         "CellBoldCustom", parent=styles["Normal"], fontSize=8.5, leading=11, fontName="Helvetica-Bold"
     )
+    header_cell_style = ParagraphStyle(
+        "HeaderCellCustom", parent=styles["Normal"], fontSize=8.5, leading=11, fontName="Helvetica-Bold", textColor=colors.white
+    )
 
     doc = SimpleDocTemplate(
         output_path, pagesize=A4,
@@ -104,17 +107,18 @@ def generate_pdf_report(
         [Paragraph("<b>MRP Tax Clause</b>", cell_style), Paragraph("Declared ('incl. of all taxes')" if extraction.mrp_has_tax_clause else "Missing / Not Adjacent", cell_style)],
         [Paragraph("<b>Net Quantity</b>", cell_style), Paragraph(f"{extraction.net_qty_value} {extraction.net_qty_unit}" if extraction.net_qty_value is not None else ("Printed on label (other panel)" if extraction.net_qty_label_present_but_blank else "Not detected"), cell_style)],
         [Paragraph("<b>State Mentioned</b>", cell_style), Paragraph(extraction.state_mentioned or "Not detected", cell_style)],
-        [Paragraph("<b>Pincode</b>", cell_style), Paragraph(", ".join(set(extraction.pincode_candidates)) or "Not detected", cell_style)],
         [Paragraph("<b>Website</b>", cell_style), Paragraph(", ".join(extraction.website) or "Not detected", cell_style)],
         [Paragraph("<b>Consumer Care Email</b>", cell_style), Paragraph(", ".join(set(extraction.manufacturer_email)) or "Not detected", cell_style)],
         [Paragraph("<b>Consumer Care Phone</b>", cell_style), Paragraph(", ".join(set(extraction.manufacturer_phone)) or "Not detected", cell_style)],
-        [Paragraph("<b>Toll-Free Number</b>", cell_style), Paragraph(", ".join(set(extraction.toll_free_numbers)) or "Not detected", cell_style)],
-        [Paragraph("<b>Dates Found</b>", cell_style), Paragraph(", ".join(f"{d[0]}" + (f" ({d[1]})" if d[1] else "") for d in extraction.dates_found) or "Not detected", cell_style)],
+        [Paragraph("<b>Date of Manufacture / Pkg (MFD)</b>", cell_style), Paragraph(extraction.mfg_date or "Not detected", cell_style)],
+        [Paragraph("<b>Date of Expiry / Best Before (EXP)</b>", cell_style), Paragraph(extraction.exp_date or "Not detected (or declared as Best Before duration)", cell_style)],
+        [Paragraph("<b>Batch / Lot Number</b>", cell_style), Paragraph(extraction.batch_number or "Not detected", cell_style)],
+        [Paragraph("<b>Unit Sale Price (USP)</b>", cell_style), Paragraph(f"Rs. {extraction.usp_value}" if extraction.usp_value is not None else "Not detected", cell_style)],
         [Paragraph("<b>Cross-Panel Reference</b>", cell_style), Paragraph("Yes (References front/other panel)" if extraction.references_other_panel else "No", cell_style)],
     ]
-    ext_table = Table([[Paragraph("<b>Mandatory Declaration Field</b>", cell_bold_style), Paragraph("<b>Extracted Value / Status</b>", cell_bold_style)]] + ext_rows, colWidths=[155, 355])
+    ext_table = Table([[Paragraph("<b>Mandatory Declaration Field</b>", header_cell_style), Paragraph("<b>Extracted Value / Status</b>", header_cell_style)]] + ext_rows, colWidths=[155, 355])
     ext_table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#333333")),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1F2937")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CCCCCC")),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F9F9F9")]),
@@ -126,20 +130,22 @@ def generate_pdf_report(
 
     # --- Compliance flags ------------------------------------------------
     story.append(Paragraph("Compliance Findings", section_style))
-    if not flags:
-        story.append(Paragraph("No compliance flags raised on detected fields.", styles["Normal"]))
+    # Filter out info rows so only actionable findings (violations and warnings) are shown
+    actionable_flags = [f for f in flags if f.severity != "info"]
+    if not actionable_flags:
+        story.append(Paragraph("All mandatory declarations verified. No compliance violations or warnings detected.", styles["Normal"]))
     else:
-        flag_rows = [[Paragraph("<b>Severity</b>", cell_bold_style), Paragraph("<b>Rule Citation</b>", cell_bold_style), Paragraph("<b>Finding / Recommended Action</b>", cell_bold_style)]]
-        for f in flags:
+        flag_rows = [[Paragraph("<b>Severity</b>", header_cell_style), Paragraph("<b>Rule Citation</b>", header_cell_style), Paragraph("<b>Finding / Recommended Action</b>", header_cell_style)]]
+        for f in actionable_flags:
             sev_color = SEVERITY_COLORS.get(f.severity, colors.black)
             flag_rows.append([
-                Paragraph(f"<b>{f.severity.upper()}</b>", ParagraphStyle("SevStyle", parent=cell_style, textColor=sev_color)),
+                Paragraph(f"<b>{f.severity.upper()}</b>", ParagraphStyle(f"SevStyle_{f.severity}", parent=cell_style, textColor=sev_color)),
                 Paragraph(f.rule_citation, cell_style),
                 Paragraph(f.message, cell_style)
             ])
         flag_table = Table(flag_rows, colWidths=[70, 120, 320])
         flag_table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#333333")),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1F2937")),
             ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
             ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CCCCCC")),
             ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#FDFDFD")]),
@@ -152,7 +158,7 @@ def generate_pdf_report(
     story.append(Spacer(1, 14))
     story.append(Paragraph(
         "Generated by Legal Metrology AI Compliance Engine. "
-        "Warnings/info items indicate multi-panel references or low-confidence OCR text requiring visual inspection.",
+        "Warnings indicate multi-panel references or low-confidence declarations requiring visual inspection.",
         ParagraphStyle("Footer", parent=styles["Normal"], fontSize=7.5, textColor=colors.grey)
     ))
 
