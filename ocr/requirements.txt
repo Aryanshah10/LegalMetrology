@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+python-multipart
+paddlepaddle
+paddleocr
+opencv-python
+pillow
+reportlab

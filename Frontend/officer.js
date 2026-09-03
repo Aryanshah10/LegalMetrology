@@ -1,4 +1,7 @@
 import { supabase } from './supabaseClient.js';
+import { initHeatmap } from './heatmap.js';
+import { initRepository } from './repository.js';
+import { initDashboard } from './dashboard.js';
 
 // Protect the officer route
 async function checkAuth() {
@@ -20,7 +23,7 @@ window.logout = async function() {
 }
 
 // Switch dynamic feature views in the main area
-window.switchFeature =  (featureId, navElement) => {
+window.switchFeature = function(featureId, navElement) {
   // 1. Hide all feature views
   const views = document.querySelectorAll('.feature-view');
   views.forEach(view => view.classList.remove('active'));
@@ -51,10 +54,19 @@ window.switchFeature =  (featureId, navElement) => {
   if (headerTitle && featureNames[featureId]) {
     headerTitle.textContent = featureNames[featureId];
   }
-}
 
-// Verification simulation function
-window.verifyRule = () => {
+  // 5. Initialize (or resize) the Leaflet heatmap only when its view is opened
+  if (featureId === 'heatmap') {
+    initHeatmap();
+  }
+
+  // 6. Initialize the repository (filters + table) only when its view is opened
+  if (featureId === 'repository') {
+    initRepository();
+  }
+};
+
+window.verifyRule = function() {
   const input = document.getElementById('verifyInput').value.trim();
   const resultBox = document.getElementById('verifyResult');
 
@@ -71,10 +83,9 @@ window.verifyRule = () => {
       <li>⚠️ Consumer care email is valid; contact helpline pending verification.</li>
     </ul>
   `;
-}
+};
 
-// Barcode saving simulation
-window.saveBarcode = () => {
+window.saveBarcode = function() {
   const code = document.getElementById('manualBarcode').value.trim();
   const file = document.getElementById('barcodeFile').files[0];
 
@@ -85,17 +96,10 @@ window.saveBarcode = () => {
 
   alert(`Barcode recorded successfully into the Legal Metrology national repository.`);
   document.getElementById('manualBarcode').value = '';
-}
+};
 
-// Download PDF report simulation
-window.downloadReport = (reportId) => {
+window.downloadReport = function(reportId) {
   alert(`Generating and downloading compliance certificate for ${reportId}...`);
-}
+};
 
-// Logout action - returns to the main landing index page
-window.logout = () => {
-  const confirmLogout = confirm('Are you sure you want to log out of the Officer Console?');
-  if (confirmLogout) {
-    window.location.href = '../index.html';
-  }
-}
+initDashboard();

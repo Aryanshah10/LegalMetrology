@@ -5,6 +5,18 @@ document.querySelector('.tabs')?.remove();
 document.querySelector('.forgot')?.remove();
 document.querySelector('.social')?.remove();
 
+document.querySelector('.eye')?.addEventListener('click', () => {
+    const password = document.getElementById('password');
+    const eye = document.querySelector('.eye');
+    if (!password) return;
+    const show = password.type === 'password';
+    password.type = show ? 'text' : 'password';
+    if (eye) {
+        eye.textContent = show ? 'Hide' : 'Show';
+        eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    }
+});
+
 document.querySelector('form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -19,7 +31,7 @@ document.querySelector('form')?.addEventListener('submit', async (event) => {
     }
 
     // Format for Supabase behind the scenes
-    const email = `${username}@lm.com`; 
+    const email = `${username}@legalmetrology.gov.in`; 
 
     try {
         const { error } = await supabase.auth.signInWithPassword({ email, password });

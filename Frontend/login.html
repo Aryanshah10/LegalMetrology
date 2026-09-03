@@ -16,8 +16,9 @@
 
 <body>
   <div class="dlr-split">
-    <section class="dlr-left"><i class="orb-one"></i><i class="orb-two"></i><a class="logo" href="../index.html"><img
-          src="./images/logo.png" alt="LegalMetrology"></a>
+    <section class="dlr-left"><i class="orb-one"></i><i class="orb-two"></i><a class="logo" href="/">
+        <span class="logo-mark">LM</span><span class="logo-name">LegalMetrology</span>
+      </a>
       <div class="left-main">
         <p class="eyebrow">YOUR WAY TO COMPLIANT PACKAGED COMMODITIES</p>
         <h1>Scan products<br>and detect<br><em>violations.</em></h1>
@@ -60,7 +61,7 @@
         <div class="tabs"><button class="tab active" type="button">Sign in</button><button class="tab"
             type="button">Register</button></div>
         <h2>Welcome back</h2>
-        <p class="sign-up">Sign up to start your compliance check.</p>
+        <p class="sign-up">Sign in with your 8-digit officer ID to open the console.</p>
         <form>
           <div class="field">
             <label>8-Digit Officer ID</label>
@@ -69,8 +70,8 @@
           <div class="field">
             <label>Password</label>
             <div class="password-wrap">
-              <input id="password" placeholder="Your password" autocomplete="current-password" type="password">
-              <button class="eye" type="button"></button>
+              <input id="password" placeholder="Your password" autocomplete="current-password" type="password" required>
+              <button class="eye" type="button" aria-label="Show password">Show</button>
             </div>
           </div>
           <button class="submit" type="submit">Log in →</button>

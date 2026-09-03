@@ -31,35 +31,62 @@
       </div>
     </section>
     <section class="assessment" id="scan">
-      <div class="checks">
-        <p class="section-kicker">Schedule of checks</p>
-        <h2>Mandatory<br>Declarations</h2>
-        <p>Each package is checked for the declarations required for market sale.</p>
-        <ol class="list">
-          <li><span class="num">01</span>Manufacturer / Packer / Importer info</li>
-          <li><span class="num">02</span>Net quantity in standard units</li>
-          <li><span class="num">03</span>Maximum Retail Price (MRP)</li>
-          <li><span class="num">04</span>Month &amp; year of packing / import</li>
-          <li><span class="num">05</span>Consumer care details</li>
-        </ol>
+      <div class="assessment-col checks">
+        <div class="assessment-head">
+          <p class="section-kicker section-kicker--lite">For citizens</p>
+          <h2>Compliance Checker</h2>
+        </div>
+        <div class="checks-content">
+          <p class="checks-lead">Wondering if that packaged product is playing by the rules? Upload a clear photo of
+            the label, and we'll check it against India's Legal Metrology (Packaged Commodities) Rules, 2011. No
+            jargon, no waiting — just a straight answer.</p>
+          <p class="checks-subhead">What we check</p>
+          <ul class="checks-list">
+            <li>MRP — declared clearly, inclusive of all taxes</li>
+            <li>Net quantity — weight, volume, or count in standard units</li>
+            <li>Manufacturer / packer / importer name and address</li>
+            <li>Month and year of manufacture or import</li>
+            <li>Consumer care contact details</li>
+          </ul>
+          <p class="checks-subhead">What you get back</p>
+          <ul class="checks-list checks-list--results">
+            <li>🟢 Compliant — the label meets all mandatory requirements</li>
+            <li>🔴 Non-compliant — something required is missing or incorrect</li>
+          </ul>
+          <p class="checks-foot">One photo, one clear answer, in seconds.</p>
+        </div>
       </div>
-      <div class="upload">
-        <p class="section-kicker">Product image</p>
-        <h2>Upload a label<br>to get started</h2>
-        <div class="upload-box"><label for="image-upload"><span class="upload-icon">↥</span>
+      <div class="assessment-col upload">
+        <div class="assessment-head">
+          <p class="section-kicker">The Product</p>
+          <h2>Upload a label to get started</h2>
+        </div>
+        <div class="upload-box" id="upload-box">
+          <input id="image-upload" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+          <label for="image-upload" class="upload-label" id="upload-label">
+            <span class="upload-icon">↥</span>
             <p class="upload-title">Choose an image</p>
-            <p class="upload-hint">PNG, JPG or WEBP · Product packaging label</p>
-          </label><input id="image-upload" type="file" accept="image/png,image/jpeg,image/webp"></div>
+            <p class="upload-hint">PNG, JPG or WEBP · Up to 6 label photos</p>
+          </label>
+          <div class="preview-grid" id="preview-grid" hidden></div>
+        </div>
         <div id="file-name" aria-live="polite"></div>
+        <button type="button" class="check-btn" id="start-check" disabled>Start Compliance Check</button>
+        
+        <!-- Results Section for displaying violations -->
+        <div id="results-container" class="results-container" hidden></div>
       </div>
     </section>
   </main>
   <footer class="about">
     <h3>About Us</h3>
-    <p>Automated compliance assessment for packaged commodities, checking statutory legal metrology declarations across
-      Indian markets.</p>
-    <p class="disclaimer">This tool provides a preliminary automated assessment and is not a substitute for statutory
-      inspection or legal advice.</p>
+    <p>We are building an intelligent compliance platform designed to make packaged commodity inspections faster,
+      simpler, and more reliable. Our system uses <strong>AI-powered image analysis, OCR, and rule-based
+        validation</strong> to examine product labels and automatically verify mandatory declarations required under
+      Legal Metrology regulations.</p>
+    <p>Our goal is to reduce the time and effort involved in manual label inspection while providing a
+      <strong>consistent, transparent, and scalable approach to packaged commodity compliance</strong>.</p>
+
   </footer>
   <script type="module" src="./Frontend/index.js"></script>
 </body>

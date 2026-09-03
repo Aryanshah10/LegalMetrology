@@ -1,257 +1,284 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Officer Dashboard - Legal Metrology</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="officer.css" />
-  </head>
-  <body>
-    <div class="dashboard-layout">
-      <!-- Left Sidebar Menu -->
-      <aside class="sidebar">
-        <div class="sidebar-top">
-          <div class="brand-logo">LM</div>
-          <div class="brand-copy">
-            <strong>LegalMetrology</strong><span>Officer portal</span>
-          </div>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Officer Dashboard - Legal Metrology</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="leaflet/leaflet.css" />
+  <link rel="stylesheet" href="officer.css" />
+</head>
+
+<body>
+  <div class="dashboard-layout">
+    <!-- Left Sidebar Menu -->
+    <aside class="sidebar">
+      <a href="../index.html" class="sidebar-top" style="text-decoration: none; color: inherit;">
+        <div class="brand-logo">LM</div>
+        <div class="brand-copy">
+          <strong>LegalMetrology</strong><span>Officer portal</span>
         </div>
-        <ul class="nav-menu">
-          <li
-            class="nav-item active"
-            onclick="switchFeature('dashboardFront', this)"
-          >
-            📊 Dashboard Front
-          </li>
-          <li
-            class="nav-item"
-            onclick="switchFeature('contentVerification', this)"
-          >
-            🔍 Content Verification
-          </li>
-          <li class="nav-item" onclick="switchFeature('addBarcodeQR', this)">
-            📷 Add Barcode / QR
-          </li>
-          <li class="nav-item" onclick="switchFeature('heatmap', this)">
-            🗺️ Heatmap
-          </li>
-          <li class="nav-item" onclick="switchFeature('repository', this)">
-            📁 Repository
-          </li>
-        </ul>
-      </aside>
+      </a>
+      <ul class="nav-menu">
+        <li class="nav-item active" onclick="switchFeature('dashboardFront', this)">
+          📊 Dashboard Front
+        </li>
+        <li class="nav-item" onclick="switchFeature('contentVerification', this)">
+          🔍 Content Verification
+        </li>
+        <li class="nav-item" onclick="switchFeature('addBarcodeQR', this)">
+          📷 Add Barcode / QR
+        </li>
+        <li class="nav-item" onclick="switchFeature('heatmap', this)">
+          🗺️ Heatmap
+        </li>
+        <li class="nav-item" onclick="switchFeature('repository', this)">
+          📁 Repository
+        </li>
+      </ul>
+    </aside>
 
-      <div class="main-wrapper">
-        <header class="topbar">
-          <div class="topbar-left">
-            <span class="console-prefix">OFFICER CONSOLE</span
-            ><span class="separator">/</span
-            ><span class="active-title" id="headerFeatureTitle"
-              >Dashboard Front</span
-            >
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="console-prefix">OFFICER CONSOLE</span><span class="separator">/</span><span class="active-title"
+            id="headerFeatureTitle">Dashboard Front</span>
+        </div>
+        <div class="topbar-right">
+          <span class="user-greeting"><small>ACTIVE OFFICER</small><span id="officerName">Loading...</span></span>
+          <button class="btn-logout" onclick="logout()">↪ Logout</button>
+        </div>
+      </header>
+
+      <!-- Right Main Content Area (Dynamic) -->
+      <main class="content-area">
+        <!-- View 1: Dashboard Front -->
+        <section id="dashboardFront" class="feature-view active">
+          <h2>Enforcement Overview</h2>
+          <p class="subtitle">
+            Real-time statistics of retail inspections and legal metrology
+            violations.
+          </p>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <h4>Total Scanned</h4>
+              <div class="stat-number" id="statTotalScanned">—</div>
+              <small>Packaged goods processed</small>
+            </div>
+            <div class="stat-card stat-pass">
+              <h4>Compliant Products</h4>
+              <div class="stat-number" id="statCompliant">—</div>
+              <small>Passed all PCR 2011 rules</small>
+            </div>
+            <div class="stat-card stat-fail">
+              <h4>Violations Detected</h4>
+              <div class="stat-number" id="statViolations">—</div>
+              <small>Notice issued / pending review</small>
+            </div>
+            <div class="stat-card stat-rate">
+              <h4>Compliance Rate</h4>
+              <div class="stat-number" id="statComplianceRate">—</div>
+              <small>Of all checks you've conducted</small>
+            </div>
           </div>
-          <div class="topbar-right">
-            <span class="user-greeting"
-              ><small>ACTIVE OFFICER</small>Inspector Sharma</span
-            >
-            <button class="btn-logout" onclick="logout()">↪ Logout</button>
+
+          <div class="panel-card">
+            <h3>Recently Checked Products</h3>
+            <table class="repo-table">
+              <thead>
+                <tr>
+                  <th>Product Name</th>
+                  <th>Company</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recentChecksBody">
+                <tr>
+                  <td colspan="4">Loading...</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-        </header>
 
-        <!-- Right Main Content Area (Dynamic) -->
-        <main class="content-area">
-          <!-- View 1: Dashboard Front -->
-          <section id="dashboardFront" class="feature-view active">
-            <h2>Enforcement Overview</h2>
-            <p class="subtitle">
-              Real-time statistics of retail inspections and legal metrology
-              violations.
-            </p>
+          <div class="panel-card">
+            <h3>Repeat Offender Watch List</h3>
+            <ul class="alert-list" id="watchListBody">
+              <li>Loading...</li>
+            </ul>
+          </div>
+        </section>
 
-            <div class="stats-grid">
-              <div class="stat-card">
-                <h4>Total Scanned</h4>
-                <div class="stat-number">1,248</div>
-                <small>Packaged goods processed</small>
+        <!-- View 2: Content Verification -->
+        <section id="contentVerification" class="feature-view">
+          <h2>Content Verification</h2>
+          <p class="subtitle">
+            Extract and inspect mandatory label declarations under Legal
+            Metrology Rules, 2011.
+          </p>
+
+          <div class="panel-card">
+            <h3>Product Details</h3>
+            <div class="form-row">
+              <div class="form-group" style="flex:1;">
+                <label for="cvCommonName">Common / Generic Name</label>
+                <input type="text" id="cvCommonName" placeholder="e.g. Wheat Flour, Mustard Oil" />
               </div>
-              <div class="stat-card stat-pass">
-                <h4>Compliant Products</h4>
-                <div class="stat-number">1,092</div>
-                <small>Passed all PCR 2011 rules</small>
-              </div>
-              <div class="stat-card stat-fail">
-                <h4>Violations Detected</h4>
-                <div class="stat-number">156</div>
-                <small>Notice issued / pending review</small>
-              </div>
-            </div>
-
-            <div class="panel-card">
-              <h3>Recent Enforcement Alerts</h3>
-              <ul class="alert-list">
-                <li>
-                  ⚠️ <strong>Batch #4820:</strong> Missing MRP inclusive tax
-                  clause — <em>Retailer: City Supermarket</em>
-                </li>
-                <li>
-                  ⚠️ <strong>Batch #4819:</strong> Net quantity font size &lt;
-                  2.0mm standard — <em>Packer: Pure Beverages</em>
-                </li>
-                <li>
-                  ✔️ <strong>Batch #4818:</strong> Complete declarations
-                  verified — <em>Manufacturer: Agro Foods Ltd</em>
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          <!-- View 2: Content Verification -->
-          <section id="contentVerification" class="feature-view">
-            <h2>Content Verification</h2>
-            <p class="subtitle">
-              Extract and inspect mandatory label declarations under Legal
-              Metrology Rules, 2011.
-            </p>
-
-            <div class="panel-card">
-              <h3>Verify Packaging Label Data</h3>
-              <div class="form-row">
-                <input
-                  type="text"
-                  id="verifyInput"
-                  placeholder="Enter Product Name, Batch No, or Upload Reference"
-                />
-                <button class="btn-primary" onclick="verifyRule()">
-                  Verify Rules
-                </button>
-              </div>
-              <div id="verifyResult" class="result-box">
-                Enter a batch number to view field-by-field verification
-                analysis.
+              <div class="form-group" style="flex:1;">
+                <label for="cvBrandName">Brand / Company Name</label>
+                <input type="text" id="cvBrandName" placeholder="e.g. Amul, Pure Beverages" />
               </div>
             </div>
-          </section>
+          </div>
 
-          <!-- View 3: Add Barcode / QR -->
-          <section id="addBarcodeQR" class="feature-view">
-            <h2>Add Barcode / QR Code</h2>
-            <p class="subtitle">
-              Scan or manually register new barcode / QR data for inspection
-              database.
-            </p>
+          <div class="panel-card">
+            <h3>Upload Label Photos</h3>
+            <div class="upload-box" id="cv-upload-box">
+              <input id="cv-image-upload" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+              <label for="cv-image-upload" class="upload-label" id="cv-upload-label">
+                <span class="upload-icon">↥</span>
+                <p class="upload-title">Choose an image</p>
+                <p class="upload-hint">PNG, JPG or WEBP · Up to 6 label photos</p>
+              </label>
+              <div class="preview-grid" id="cv-preview-grid" hidden></div>
+            </div>
+            <div id="cv-file-name" aria-live="polite"></div>
+            <button type="button" class="check-btn" id="cv-start-check" disabled>Start Compliance Check</button>
+          </div>
+        </section>
 
-            <div class="panel-card">
-              <div class="upload-zone">
-                <input type="file" id="barcodeFile" accept="image/*" />
-                <p>Upload Barcode / QR Image</p>
-              </div>
+        <!-- View 3: Add Barcode / QR -->
+        <section id="addBarcodeQR" class="feature-view">
+          <h2>Add Barcode / QR Code</h2>
+          <p class="subtitle">
+            Scan or manually register new barcode / QR data for inspection
+            database.
+          </p>
+
+          <div class="panel-card">
+            <div class="upload-zone">
+              <input type="file" id="barcodeFile" accept="image/*" />
+              <p>Upload Barcode / QR Image</p>
+            </div>
+            <div class="form-group">
+              <label for="manualBarcode">Or Enter Code Manually:</label>
+              <input type="text" id="manualBarcode" placeholder="e.g. 8901030889210" />
+            </div>
+            <button class="btn-primary" onclick="saveBarcode()">
+              Register Code
+            </button>
+          </div>
+        </section>
+
+        <!-- View 4: Heatmap -->
+        <section id="heatmap" class="feature-view">
+          <h2>Regional Violation Heatmap</h2>
+          <p class="subtitle">
+            Geographical concentration of packaged commodity violations across
+            inspection zones.
+          </p>
+
+          <div class="panel-card">
+            <div id="heatmap-map"></div>
+          </div>
+        </section>
+
+        <!-- View 5: Repository -->
+        <section id="repository" class="feature-view">
+          <h2>Product &amp; Report Repository</h2>
+          <p class="subtitle">
+            Search and download previous inspection reports and archived label
+            scans.
+          </p>
+
+          <div class="panel-card">
+            <div class="filter-grid">
               <div class="form-group">
-                <label for="manualBarcode">Or Enter Code Manually:</label>
-                <input
-                  type="text"
-                  id="manualBarcode"
-                  placeholder="e.g. 8901030889210"
-                />
+                <label for="filterStatus">Status</label>
+                <select id="filterStatus">
+                  <option value="">All</option>
+                  <option value="compliant">Compliant</option>
+                  <option value="non-compliant">Non-compliant</option>
+                  <option value="pending">Pending</option>
+                </select>
               </div>
-              <button class="btn-primary" onclick="saveBarcode()">
-                Register Code
+
+              <div class="form-group">
+                <label for="filterDateFrom">From Date</label>
+                <input type="date" id="filterDateFrom" />
+              </div>
+
+              <div class="form-group">
+                <label for="filterDateTo">To Date</label>
+                <input type="date" id="filterDateTo" />
+              </div>
+
+              <div class="form-group">
+                <label for="filterState">Manufacturer State</label>
+                <select id="filterState">
+                  <option value="">All States</option>
+                </select>
+              </div>
+
+              <div class="form-group filter-search">
+                <label for="filterSearch">Company / Product Name</label>
+                <input type="text" id="filterSearch" placeholder="e.g. Amul, Wheat Flour" />
+              </div>
+
+              <button class="btn-primary filter-btn" id="applyFiltersBtn">
+                Apply Filters
               </button>
             </div>
-          </section>
+          </div>
 
-          <!-- View 4: Heatmap -->
-          <section id="heatmap" class="feature-view">
-            <h2>Regional Violation Heatmap</h2>
-            <p class="subtitle">
-              Geographical concentration of packaged commodity violations across
-              inspection zones.
-            </p>
+          <div class="panel-card">
+            <table class="repo-table">
+              <thead>
+                <tr>
+                  <th>Product Name</th>
+                  <th>Company</th>
+                  <th>Manufacturer State</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="repositoryTableBody">
+                <tr>
+                  <td colspan="6">Loading...</td>
+                </tr>
+              </tbody>
+            </table>
 
-            <div class="panel-card">
-              <div class="mock-map">
-                <div class="map-zone zone-high">North Zone: 42 Violations</div>
-                <div class="map-zone zone-med">Central Zone: 18 Violations</div>
-                <div class="map-zone zone-low">South Zone: 6 Violations</div>
+            <div class="pagination-bar">
+              <div class="page-size-control">
+                <label for="pageSizeSelect">Show:</label>
+                <select id="pageSizeSelect">
+                  <option value="10">10</option>
+                  <option value="20" selected>20</option>
+                  <option value="30">30</option>
+                </select>
               </div>
+              <div class="page-nav" id="pageNav"></div>
             </div>
-          </section>
-
-          <!-- View 5: Repository -->
-          <section id="repository" class="feature-view">
-            <h2>Product &amp; Report Repository</h2>
-            <p class="subtitle">
-              Search and download previous inspection reports and archived label
-              scans.
-            </p>
-
-            <div class="panel-card">
-              <table class="repo-table">
-                <thead>
-                  <tr>
-                    <th>Report ID</th>
-                    <th>Product Name</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>#RPT-104</td>
-                    <td>Premium Wheat Flour 5kg</td>
-                    <td>2026-08-24</td>
-                    <td><span class="tag-pass">Compliant</span></td>
-                    <td>
-                      <button
-                        class="btn-sm"
-                        onclick="downloadReport('RPT-104')"
-                      >
-                        Download PDF
-                      </button>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>#RPT-103</td>
-                    <td>Organic Mustard Oil 1L</td>
-                    <td>2026-08-22</td>
-                    <td><span class="tag-fail">Violation</span></td>
-                    <td>
-                      <button
-                        class="btn-sm"
-                        onclick="downloadReport('RPT-103')"
-                      >
-                        Download PDF
-                      </button>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>#RPT-102</td>
-                    <td>Roasted Cashews 200g</td>
-                    <td>2026-08-20</td>
-                    <td><span class="tag-pass">Compliant</span></td>
-                    <td>
-                      <button
-                        class="btn-sm"
-                        onclick="downloadReport('RPT-102')"
-                      >
-                        Download PDF
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </main>
-      </div>
+          </div>
+        </section>
+      </main>
     </div>
+  </div>
 
-    <script type="module" src="officer.js"></script>
-  </body>
+  <script src="leaflet/leaflet.js"></script>
+<script type="module" src="heatmap.js"></script>
+<script type="module" src="repository.js"></script>
+<script type="module" src="dashboard.js"></script>
+<script type="module" src="content-verification.js"></script>
+<script type="module" src="officer.js"></script>
+</body>
+
 </html>

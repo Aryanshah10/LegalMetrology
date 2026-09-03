@@ -56,6 +56,29 @@ body {
     align-items: center
 }
 
+.logo {
+    gap: 10px;
+    text-decoration: none;
+    color: #fff;
+}
+
+.logo-mark {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    font: 700 11px "DM Mono", "Montserrat", sans-serif;
+    letter-spacing: -0.5px;
+    background: #4d8fe8;
+    border-radius: 50% 50% 50% 12%;
+}
+
+.logo-name {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
 .logo img {
     height: 38px;
     width: auto;
