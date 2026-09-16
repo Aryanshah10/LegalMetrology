@@ -28,11 +28,11 @@
         <li class="nav-item active" onclick="switchFeature('dashboardFront', this)">
           📊 Dashboard Front
         </li>
+        <li class="nav-item" onclick="switchFeature('companyViolations', this)">
+          📈 Company Violations
+        </li>
         <li class="nav-item" onclick="switchFeature('contentVerification', this)">
           🔍 Content Verification
-        </li>
-        <li class="nav-item" onclick="switchFeature('addBarcodeQR', this)">
-          📷 Add Barcode / QR
         </li>
         <li class="nav-item" onclick="switchFeature('heatmap', this)">
           🗺️ Heatmap
@@ -115,7 +115,62 @@
           </div>
         </section>
 
-        <!-- View 2: Content Verification -->
+        <!-- View 2: Company Violations -->
+        <section id="companyViolations" class="feature-view">
+          <h2>Company Violations</h2>
+          <p class="subtitle">
+            Visual breakdown of violations detected per company across all inspections conducted by this officer.
+          </p>
+
+          <div class="panel-card">
+            <div class="chart-header">
+              <h3>Companies vs. No. of Violations</h3>
+              <div class="chart-controls">
+                <select id="violationChartFilter" class="chart-filter-select">
+                  <option value="all">All Time</option>
+                  <option value="30">Last 30 Days</option>
+                  <option value="90">Last 90 Days</option>
+                  <option value="180">Last 6 Months</option>
+                </select>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="violationsBarChart"></canvas>
+              <div id="violationsChartEmpty" class="chart-empty" hidden>
+
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3>Report Top Offenders</h3>
+            <p class="report-description">
+              Flag the companies shown in the chart above for formal reporting. Select companies and add a note before
+              submitting to the Legal Metrology Department.
+            </p>
+            <div id="offenderCheckList" class="offender-check-list">
+              <p class="muted-note">Load the chart above first — companies will appear here.</p>
+            </div>
+            <div class="form-group" style="margin-top: 18px;">
+              <label for="offenderReportNote">Officer's Remarks / Additional Notes</label>
+              <textarea id="offenderReportNote" class="report-textarea" rows="4"
+                placeholder="e.g. Persistent MRP violations across multiple product lines. Recommend immediate field inspection."></textarea>
+            </div>
+            <div class="cv-action-buttons" style="margin-top: 16px;">
+              <button type="button" id="btn-submit-report" class="btn-primary" onclick="submitOffenderReport()">
+                Submit Report
+              </button>
+              <button type="button" id="btn-clear-report" class="btn-danger" onclick="clearOffenderReport()">
+                Clear
+              </button>
+            </div>
+            <div id="report-success-msg" class="report-success" hidden>
+              ✅ Report submitted successfully and recorded in the system.
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: Content Verification -->
         <section id="contentVerification" class="feature-view">
           <h2>Content Verification</h2>
           <p class="subtitle">
@@ -151,28 +206,43 @@
             <div id="cv-file-name" aria-live="polite"></div>
             <button type="button" class="check-btn" id="cv-start-check" disabled>Start Compliance Check</button>
           </div>
-        </section>
 
-        <!-- View 3: Add Barcode / QR -->
-        <section id="addBarcodeQR" class="feature-view">
-          <h2>Add Barcode / QR Code</h2>
-          <p class="subtitle">
-            Scan or manually register new barcode / QR data for inspection
-            database.
-          </p>
+          <!-- New Results Section -->
+          <div id="cv-results" class="cv-results" hidden>
+            <div id="cv-compliance-banner" class="compliance-banner">
+              <!-- Dynamically populated banner -->
+            </div>
 
-          <div class="panel-card">
-            <div class="upload-zone">
-              <input type="file" id="barcodeFile" accept="image/*" />
-              <p>Upload Barcode / QR Image</p>
+            <div class="panel-card cv-data-card">
+              <h3>Extracted Information</h3>
+              <table class="repo-table extraction-table">
+                <thead>
+                  <tr>
+                    <th>Declaration Field</th>
+                    <th>Extracted Value</th>
+                  </tr>
+                </thead>
+                <tbody id="cv-extraction-body">
+                  <!-- Dynamically populated extraction rows -->
+                </tbody>
+              </table>
             </div>
-            <div class="form-group">
-              <label for="manualBarcode">Or Enter Code Manually:</label>
-              <input type="text" id="manualBarcode" placeholder="e.g. 8901030889210" />
+
+            <div class="cv-action-buttons">
+              <button type="button" id="btn-state-violations" class="btn-danger" disabled>
+                State Violations
+              </button>
+              <button type="button" id="btn-view-pdf" class="btn-primary">
+                View PDF Report
+              </button>
             </div>
-            <button class="btn-primary" onclick="saveBarcode()">
-              Register Code
-            </button>
+
+            <div id="cv-violations-panel" class="violations-panel" hidden>
+              <h3>Identified Violations</h3>
+              <ul id="cv-violations-list" class="alert-list">
+                <!-- Dynamically populated violations -->
+              </ul>
+            </div>
           </div>
         </section>
 
@@ -274,11 +344,13 @@
   </div>
 
   <script src="leaflet/leaflet.js"></script>
-<script type="module" src="heatmap.js"></script>
-<script type="module" src="repository.js"></script>
-<script type="module" src="dashboard.js"></script>
-<script type="module" src="content-verification.js"></script>
-<script type="module" src="officer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script type="module" src="heatmap.js"></script>
+  <script type="module" src="repository.js"></script>
+  <script type="module" src="dashboard.js"></script>
+  <script type="module" src="content-verification.js"></script>
+  <script type="module" src="company-violations.js"></script>
+  <script type="module" src="officer.js"></script>
 </body>
 
 </html>

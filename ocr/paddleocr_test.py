@@ -36,8 +36,8 @@ os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
 
 import cv2
 from paddleocr import PaddleOCR
-from lm_compliance_engine import extract_fields, run_compliance_checks
-from report_generator import generate_pdf_report
+from ocr.lm_compliance_engine import extract_fields, run_compliance_checks
+from ocr.report_generator import generate_pdf_report
 
 IMAGE_DIR       = "./label_photos"
 REPORTS_DIR     = "./reports"
