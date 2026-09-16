@@ -861,3 +861,197 @@ input::placeholder {
   border-color: var(--blue);
   transform: translateY(-1px);
 }
+
+/* ── Company Violations Section ───────────────────────────────────────────── */
+
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--line);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.chart-header h3 {
+  margin: 0;
+  padding: 0;
+  border: none;
+  color: var(--ink);
+  font: 700 25px/1.2 'Playfair Display', Georgia, serif;
+  letter-spacing: -.03em;
+}
+
+.chart-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chart-filter-select {
+  border: 1px solid var(--line);
+  background: rgba(17, 24, 39, .62);
+  color: var(--ink);
+  padding: 9px 14px;
+  font: 500 11px 'DM Mono', monospace;
+  letter-spacing: .7px;
+  cursor: pointer;
+  transition: .2s;
+  outline: none;
+}
+
+.chart-filter-select:hover,
+.chart-filter-select:focus {
+  border-color: var(--blue-soft);
+}
+
+.chart-wrap {
+  position: relative;
+  height: 340px;
+}
+
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.chart-empty span {
+  font-size: 36px;
+  opacity: .5;
+}
+
+/* Reporting panel */
+
+.report-description {
+  color: var(--copy);
+  font-size: 14px;
+  line-height: 1.65;
+  margin-bottom: 20px;
+  margin-top: -4px;
+}
+
+.offender-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.offender-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(17, 24, 39, .4);
+  cursor: pointer;
+  transition: background .18s, border-color .18s;
+}
+
+.offender-row:hover {
+  background: rgba(141, 183, 239, .07);
+  border-color: rgba(141, 183, 239, .3);
+}
+
+.offender-cb {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue-soft);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.offender-name {
+  flex: 1;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.offender-badge {
+  padding: 4px 10px;
+  border: 1px solid rgba(240, 128, 134, .4);
+  border-radius: 999px;
+  background: rgba(240, 128, 134, .09);
+  color: var(--danger);
+  font: 500 10px 'DM Mono', monospace;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+
+.muted-note {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 14px 0;
+}
+
+.report-textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: rgba(17, 24, 39, .62);
+  color: var(--ink);
+  padding: 13px 15px;
+  font: 400 13px/1.6 'DM Sans', Arial, sans-serif;
+  resize: vertical;
+  outline: none;
+  transition: .2s;
+}
+
+.report-textarea:focus {
+  border-color: var(--blue-soft);
+  box-shadow: 0 0 0 3px rgba(141, 183, 239, .12);
+}
+
+.report-textarea::placeholder {
+  color: var(--muted);
+}
+
+.report-success {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 1px solid rgba(134, 215, 189, .35);
+  background: rgba(134, 215, 189, .07);
+  color: var(--safe);
+  font-size: 13px;
+  border-radius: 4px;
+  animation: arrive .3s ease both;
+}
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 20px;
+  border: 1px solid rgba(240, 128, 134, .55);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--danger);
+  font: 500 10px 'DM Mono', monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: .25s ease;
+  cursor: pointer;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(240, 128, 134, .12);
+  border-color: var(--danger);
+  transform: translateY(-2px);
+}
+
+.btn-danger:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}

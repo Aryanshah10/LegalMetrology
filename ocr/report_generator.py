@@ -15,7 +15,7 @@ from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 )
 
-from lm_compliance_engine import ExtractionResult, ComplianceFlag
+from ocr.lm_compliance_engine import ExtractionResult, ComplianceFlag
 
 SEVERITY_COLORS = {
     "violation": colors.HexColor("#B00020"),
@@ -101,17 +101,17 @@ def generate_pdf_report(
     # --- Extracted fields ----------------------------------------------
     story.append(Paragraph("Extracted Declarations", section_style))
     ext_rows = [
-        [Paragraph("<b>Commodity Name</b>", cell_style), Paragraph(extraction.commodity_name or "Not explicitly labeled", cell_style)],
+        [Paragraph("<b>Product / Generic Name</b>", cell_style), Paragraph(product_name, cell_style)],
         [Paragraph("<b>Manufacturer / Marketer</b>", cell_style), Paragraph((extraction.manufacturer_name_address or "Not detected").replace("\n", "<br/>"), cell_style)],
         [Paragraph("<b>MRP</b>", cell_style), Paragraph(f"Rs. {extraction.mrp_value}" if extraction.mrp_value is not None else ("Printed on label (unpriced/other panel)" if extraction.mrp_label_present_but_blank else "Not detected"), cell_style)],
         [Paragraph("<b>MRP Tax Clause</b>", cell_style), Paragraph("Declared ('incl. of all taxes')" if extraction.mrp_has_tax_clause else "Missing / Not Adjacent", cell_style)],
-        [Paragraph("<b>Net Quantity</b>", cell_style), Paragraph(f"{extraction.net_qty_value} {extraction.net_qty_unit}" if extraction.net_qty_value is not None else ("Printed on label (other panel)" if extraction.net_qty_label_present_but_blank else "Not detected"), cell_style)],
+        [Paragraph("<b>Net Quantity</b>", cell_style), Paragraph(f"{extraction.net_qty_value} {extraction.net_qty_unit or ''}".strip() if extraction.net_qty_value is not None else ("Printed on label (other panel)" if extraction.net_qty_label_present_but_blank else "Not detected"), cell_style)],
         [Paragraph("<b>State Mentioned</b>", cell_style), Paragraph(extraction.state_mentioned or "Not detected", cell_style)],
         [Paragraph("<b>Website</b>", cell_style), Paragraph(", ".join(extraction.website) or "Not detected", cell_style)],
         [Paragraph("<b>Consumer Care Email</b>", cell_style), Paragraph(", ".join(set(extraction.manufacturer_email)) or "Not detected", cell_style)],
         [Paragraph("<b>Consumer Care Phone</b>", cell_style), Paragraph(", ".join(set(extraction.manufacturer_phone)) or "Not detected", cell_style)],
         [Paragraph("<b>Date of Manufacture / Pkg (MFD)</b>", cell_style), Paragraph(extraction.mfg_date or "Not detected", cell_style)],
-        [Paragraph("<b>Date of Expiry / Best Before (EXP)</b>", cell_style), Paragraph(extraction.exp_date or "Not detected (or declared as Best Before duration)", cell_style)],
+        [Paragraph("<b>Date of Expiry / Best Before (EXP)</b>", cell_style), Paragraph(extraction.exp_date or "Not detected", cell_style)],
         [Paragraph("<b>Batch / Lot Number</b>", cell_style), Paragraph(extraction.batch_number or "Not detected", cell_style)],
         [Paragraph("<b>Unit Sale Price (USP)</b>", cell_style), Paragraph(f"Rs. {extraction.usp_value}" if extraction.usp_value is not None else "Not detected", cell_style)],
         [Paragraph("<b>Cross-Panel Reference</b>", cell_style), Paragraph("Yes (References front/other panel)" if extraction.references_other_panel else "No", cell_style)],

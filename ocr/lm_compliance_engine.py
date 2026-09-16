@@ -96,7 +96,7 @@ RE_INCL_TAX = re.compile(
 
 # Net quantity label anchor
 RE_NET_QTY_LABEL = re.compile(
-    r'net\s*(?:quantity|content|wt\.?|weight|volume|vol\.?)',
+    r'\b(?:Net\s*(?:Weight|Wt\.?|Quantity|Qty\.?|Volume|Vol\.?|Content|Amount))\b',
     re.I
 )
 
@@ -139,6 +139,101 @@ RE_DATE_ROLE = re.compile(
     r'|date\s+of\s+pack|date\s+of\s+mfg|manufactured\s+on)',
     re.I
 )
+
+# Duration-based expiry & Best Before phrases:
+# Handles "Best Before 12 Months from Mfg", "Best Before: 24 Months from the date of manufacture",
+# "Use within 6 months", "EXP. DATE: 04/2027", "Best Before 12/2026", etc.
+RE_BEST_BEFORE_PHRASE = re.compile(
+    r'\b(?:best\s*(?:before|by)|use\s*(?:by|within)|expiry\s*(?:date)?|exp\.?\s*(?:date)?)\b'
+    r'[\s:.\-]*'
+    r'('
+    r'(?:within\s+)?(?:\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|twelve|eighteen|twenty[\s\-]*four|thirty[\s\-]*six)\s*(?:months?|years?|days?|weeks?)'
+    r'(?:\s*(?:from|of|after)\s*(?:the\s+)?(?:date\s+of\s+)?(?:mfg|mfd|manufactur\w*|pack\w*|pkd|production))?'
+    r'|'
+    r'\b\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4}\b'
+    r'|'
+    r'\b(?:0?[1-9]|1[0-2])[/\-](?:20\d{2}|\d{2})\b'
+    r'|'
+    r'\b(?:20\d{2})[/\-](?:0?[1-9]|1[0-2])\b'
+    r'|'
+    r'\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{2,4}\b'
+    r'|'
+    r'\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{2,4}\b'
+    r')',
+    re.I
+)
+
+RE_DURATION_EXPIRY = re.compile(
+    r'(?:'
+    r'(\d{1,3}|one|two|three|four|five|six|twelve|eighteen|twenty[\s\-]*four|thirty[\s\-]*six)\s*(months?|years?|days?|weeks?)'
+    r'(?:\s*(?:from|of|after)\s*(?:the\s+)?(?:date\s+of\s+)?(?:mfg|mfd|manufactur\w*|pack\w*|pkd|production))?'
+    r'|from\s+mfg\.?\s*(?:date)?|after\s+(?:mfg|manufacturing|packaging)'
+    r'|best\s*(?:before|by)\s*[:.\-]?\s*(\d{1,3})\s*(months?|years?|days?|weeks?)'
+    r'|use\s+(?:with)?in\s*[:.\-]?\s*(\d{1,3})\s*(months?|years?|days?|weeks?)'
+    r')',
+    re.I
+)
+
+# Batch / Lot Number pattern (supports inline and next-line batch codes like 6425E/01, BN-001, L12345)
+RE_BATCH_FALLBACK = re.compile(
+    r'\b(?:batch\s*(?:no\.?|number|code)?|lot\s*(?:no\.?|number|code)?|b\.?\s*no\.?)\s*[:.\-]?\s*(?:\n|\r\n)?\s*([A-Za-z0-9/\-_]{2,30})',
+    re.I
+)
+
+# Company suffixes that should NOT appear in batch/lot numbers
+_COMPANY_SUFFIXES_RE = re.compile(
+    r'\b(?:Pvt|Ltd|Inc|Corp|LLC|LLP|Co\b|Company|Foods|Fragrances|Industries|Enterprises|Limited|Private)\b',
+    re.I
+)
+
+def _is_valid_batch_number(text: str) -> bool:
+    """Return True if text looks like a plausible batch/lot number (e.g. BN-2024-001, 6425E/01, L12345).
+    Return False if it looks like a company name or pure prose."""
+    if not text or len(text) > 80:
+        return False
+    # Reject company names
+    if _COMPANY_SUFFIXES_RE.search(text):
+        return False
+    # Must contain at least one digit
+    if not re.search(r'\d', text):
+        return False
+    # Reject if it's mostly alphabetic words with spaces (looks like a name/address)
+    words = text.split()
+    if len(words) >= 4 and all(w.isalpha() for w in words):
+        return False
+    return True
+
+
+def _is_standalone_suitable(key_name: str, candidate: str) -> bool:
+    """Check if a standalone text value is a plausible match for the given key type.
+    This prevents the ordered parser from blindly consuming the wrong value
+    (e.g. a company name for batch, or a quantity for MRP)."""
+    if not candidate:
+        return False
+    if key_name in ('mfd', 'exp'):
+        # Must contain a date-like pattern or duration
+        has_date = (RE_DATE_MMYY.search(candidate) or RE_DATE_NUM.search(candidate)
+                    or RE_DATE_MONYR.search(candidate) or RE_DATE_DDMONYR.search(candidate))
+        has_duration = RE_DURATION_EXPIRY.search(candidate)
+        return bool(has_date or has_duration)
+    elif key_name == 'batch':
+        # Must not be a known company/address indicator, but fairly permissive
+        # However, to prevent stealing MRP/USP, reject values that look strictly like prices
+        if re.fullmatch(r'\d[\d,]*\.\d{2}', candidate):
+            return False
+        return _is_valid_batch_number(candidate)
+    elif key_name == 'usp':
+        # USP typically has a unit (e.g. Rs 58.33/100g)
+        return bool(re.search(r'\d', candidate))
+    elif key_name == 'mrp':
+        # Must contain a number that looks like a price, NOT a measurement unit
+        if re.search(r'\b(?:g|kg|mg|mL|ml|L|l|oz|tonne|piece|pieces)\b', candidate, re.I):
+            return False
+        return bool(re.search(r'\d', candidate))
+    elif key_name == 'net_qty':
+        return bool(RE_NET_QTY_VALUE.search(candidate))
+    return True
+
 
 _CROSS_PANEL_KEYWORDS = re.compile(
     r'\b(?:date\s+of\s+pack(?:aging)?|use\s+by|best\s+before|batch\s+no\.?|mfg\.?\s*date|manufactured\s+on)\b',
@@ -372,21 +467,17 @@ def _parse_ordered_key_value_block(text: str) -> dict:
         ('net_qty', re.compile(r'^(?:net\s*qty|net\s*quantity|net\s*wt\.?|net\s*content)\b', re.I)),
     ]
 
-    # Lines that are quantity declarations must not be treated as price/date values
-    _QTY_LINE_RE = re.compile(
-        r'^\d[\d.,]*\s*(?:g|kg|mg|mL|ml|L|l|oz|fl\.?\s*oz|lb|lbs|tonne|piece|pieces)\b',
-        re.I
-    )
-
     # Phase 1: Classify each line into (key_name, inline_value_or_None) or standalone_value
     ordered_keys = []       # [(key_name, inline_value_or_None), ...]
     standalone_values = []  # non-key, non-qty lines available for sequential mapping
 
     for l in lines:
         matched_key = None
+        matched_re = None
         for k_name, k_re in key_patterns:
             if k_re.search(l):
                 matched_key = k_name
+                matched_re = k_re
                 break
 
         if matched_key:
@@ -396,11 +487,17 @@ def _parse_ordered_key_value_block(text: str) -> dict:
                 after_colon = l.split(':', 1)[1].strip()
                 # Strip leading noise chars like '-', '.', spaces
                 after_colon = re.sub(r'^[\s\-\.]+', '', after_colon).strip()
+                # Remove currency identifiers if present right after colon
+                after_colon = re.sub(r'^(?:rs\.?|inr|₹)\s*', '', after_colon, flags=re.I).strip()
                 if after_colon:
                     inline_val = after_colon
+            else:
+                # If no colon, extract space-separated inline value by removing the key and prefixes (e.g. MRP Rs 1495.00)
+                l_without_key = matched_re.sub('', l).strip()
+                l_val = re.sub(r'^(?:rs\.?|inr|₹|-|\.)\s*', '', l_without_key, flags=re.I).strip()
+                if l_val:
+                    inline_val = l_val
             ordered_keys.append((matched_key, inline_val))
-        elif _QTY_LINE_RE.match(l):
-            pass  # quantity line, skip from sequential mapping
         else:
             standalone_values.append(l)
 
@@ -419,8 +516,11 @@ def _parse_ordered_key_value_block(text: str) -> dict:
 
         val_str = inline_val
         if val_str is None and standalone_idx < len(standalone_values):
-            val_str = standalone_values[standalone_idx]
-            standalone_idx += 1
+            candidate = standalone_values[standalone_idx]
+            if _is_standalone_suitable(key_name, candidate):
+                val_str = candidate
+                standalone_idx += 1
+            # else: skip this standalone value for this key, don't consume it
 
         if val_str is None:
             continue
@@ -435,8 +535,14 @@ def _parse_ordered_key_value_block(text: str) -> dict:
             if date_m:
                 result['exp_date'] = date_m.group(0)
                 result.setdefault('dates_found', []).append((date_m.group(0), 'exp'))
+            else:
+                # Check for duration declarations like "12 Months from Mfg"
+                duration_m = RE_DURATION_EXPIRY.search(val_str)
+                if duration_m:
+                    result['exp_date'] = val_str.strip()
         elif key_name == 'batch':
-            result['batch_number'] = val_str
+            if _is_valid_batch_number(val_str):
+                result['batch_number'] = val_str
         elif key_name == 'mrp':
             # Reject if value contains a measurement unit (it's a quantity, not a price)
             if re.search(r'\b(?:g|kg|mg|mL|ml|L|l|oz|fl\.?\s*oz|lb|lbs|tonne|piece|pieces)\b', val_str, re.I):
@@ -448,10 +554,8 @@ def _parse_ordered_key_value_block(text: str) -> dict:
                 except ValueError:
                     pass
         elif key_name == 'usp':
-            # Reject if value contains a measurement unit
-            if re.search(r'\b(?:g|kg|mg|mL|ml|L|l|oz|fl\.?\s*oz|lb|lbs|tonne|piece|pieces)\b', val_str, re.I):
-                continue
-            m = re.search(r'(\d[\d,]*\.\d{2}|\d{2,6})', val_str)
+            # USP can have units
+            m = re.search(r'(\d[\d,]*\.\d+|\d+)', val_str)
             if m:
                 try:
                     result['usp_value'] = float(m.group(1).replace(',', ''))
@@ -520,14 +624,24 @@ def extract_fields(full_text: str) -> ExtractionResult:
     if ordered_info.get('dates_found'):
         r.dates_found.extend(ordered_info['dates_found'])
 
+    # --- Batch / Lot Number Fallback ---
+    if not r.batch_number:
+        for bm in RE_BATCH_FALLBACK.finditer(cleaned_full_text):
+            cand = bm.group(1).strip()
+            if _is_valid_batch_number(cand):
+                r.batch_number = cand
+                break
+
     # --- Manufacturer / Marketer ---
     mfg_match = RE_MANUFACTURER.search(cleaned_full_text)
     if mfg_match:
         snippet = mfg_match.group(1).strip()
-        stop_match = re.search(r'\b(Ph(?:one)?|Tel|Email|Website|Customer|Toll|FSSAI|Lic|Batch|MRP|Net|Ingredients|Date)\b', snippet, re.I)
+        stop_match = re.search(r'\b(Ph(?:one)?|Tel|Email|Website|Customer|Toll|FSSAI|Lic|Batch|MRP|Net|Ingredients|Date|Mfg\.?\s*$|Mfd\.?\s*$)\b', snippet, re.I)
         if stop_match:
             snippet = snippet[:stop_match.start()].strip()
         snippet = _clean_mfg_snippet(snippet)
+        # Strip trailing "Mfg." / "Mfd." that may be left over from adjacent fields
+        snippet = re.sub(r'\s*\b(?:Mfg|Mfd)\.?\s*$', '', snippet, flags=re.I).strip()
         r.manufacturer_name_address = snippet if snippet else None
 
     # --- Commodity / Generic Name ---
@@ -605,20 +719,40 @@ def extract_fields(full_text: str) -> ExtractionResult:
                 if val < 1.0:
                     continue
 
+                # Reject exact 6 digit integers without decimals (highly likely to be an Indian pincode)
+                if '.' not in val_str and re.fullmatch(r'[1-9]\d{5}', val_str):
+                    continue
+
                 pre_c = window[num_m.start() - 1] if num_m.start() > 0 else ''
                 post_c = window[num_m.end(): num_m.end() + 2]
                 if pre_c in ('/', '-') or post_c.startswith('/') or re.match(r'-\d', post_c):
                     continue
 
-                line_ctx = window[max(0, num_m.start() - 20): num_m.end() + 15].lower()
-                is_usp = bool(re.search(r'/\s*(?:ml|g|kg|l)\b|per\s*(?:ml|g|kg|l)\b|\busp\b\s*[:.\-]?\s*\d', line_ctx))
+                # Ensure the number is directly attached to a unit, OR explicitly preceded by USP
+                # to prevent MRP values from being incorrectly marked as USP candidates
+                pre_ctx = window[max(0, num_m.start() - 30): num_m.start()].lower()
+                post_ctx = window[num_m.end(): min(len(window), num_m.end() + 15)].lower()
+                
+                is_usp = False
+                if re.search(r'\busp\b\s*[:.\-]?\s*(?:rs\.?|inr|₹)?\s*$', pre_ctx):
+                    is_usp = True
+                elif re.search(r'^\s*/\s*(?:\d+\s*)?(?:ml|g|kg|l|mg|pc|pcs)\b', post_ctx):
+                    is_usp = True
+                elif re.search(r'^\s*per\s*(?:\d+\s*)?(?:ml|g|kg|l|mg|pc|pcs)\b', post_ctx):
+                    is_usp = True
                 candidates.append((val, is_usp, num_m.start()))
 
             non_usp = [c for c in candidates if not c[1]]
+            usp_cands = [c for c in candidates if c[1]]
+            
             if non_usp:
                 r.mrp_value = max(c[0] for c in non_usp)
             elif candidates:
                 r.mrp_value = max(c[0] for c in candidates)
+
+        # If USP wasn't found by the ordered parser, try to find it near MRP
+        if r.usp_value is None and 'usp_cands' in locals() and usp_cands:
+            r.usp_value = max(c[0] for c in usp_cands)
 
         if r.mrp_value is None:
             r.mrp_label_present_but_blank = True
@@ -634,7 +768,8 @@ def extract_fields(full_text: str) -> ExtractionResult:
         window = full_text[label_match.end(): window_end]
         surrounding_qty_context = full_text[window_start: window_end]
 
-        r.net_qty_value = None
+        fallback_net_qty_value = None
+        fallback_net_qty_unit = None
         for qty_match in RE_NET_QTY_VALUE.finditer(window):
             val = float(qty_match.group(1).replace(',', '').replace(' ', ''))
             unit = qty_match.group(2)
@@ -647,12 +782,16 @@ def extract_fields(full_text: str) -> ExtractionResult:
             ctx = window[max(0, qty_match.start() - 80): qty_match.start()].lower()
             if any(kw in ctx for kw in _NUTRIENT_CONTEXT_WORDS):
                 continue
-            r.net_qty_value = val
-            r.net_qty_unit = unit
+            fallback_net_qty_value = val
+            fallback_net_qty_unit = unit
             break
-        if r.net_qty_value is None:
+            
+        if fallback_net_qty_value is None:
             r.net_qty_label_present_but_blank = True
         else:
+            r.net_qty_value = fallback_net_qty_value
+            r.net_qty_unit = fallback_net_qty_unit
+            r.misleading_quantifier_found = _detect_misleading_quantifier_in_qty_context(surrounding_qty_context)
             r.misleading_quantifier_found = _detect_misleading_quantifier_in_qty_context(surrounding_qty_context)
     else:
         # Fallback: scan whole text but reject nutritional context, tiny values,
@@ -705,6 +844,24 @@ def extract_fields(full_text: str) -> ExtractionResult:
         if not r.exp_date and e_date:
             r.exp_date = e_date
 
+    # --- Best Before / Duration-based expiry fallback ---
+    if not r.exp_date:
+        bb_m = RE_BEST_BEFORE_PHRASE.search(full_text)
+        if bb_m:
+            r.exp_date = bb_m.group(0).strip().replace("\n", " ")
+        else:
+            dur_match = RE_DURATION_EXPIRY.search(full_text)
+            if dur_match:
+                r.exp_date = dur_match.group(0).strip()
+
+    # --- Batch / Lot Number Final Fallback ---
+    if not r.batch_number:
+        for bm in RE_BATCH_FALLBACK.finditer(full_text):
+            cand = bm.group(1).strip()
+            if _is_valid_batch_number(cand):
+                r.batch_number = cand
+                break
+
     # --- Cross-panel Reference Fallback ---
     if r.mrp_label_present_but_blank or r.net_qty_label_present_but_blank:
         r.references_other_panel = True
@@ -753,21 +910,48 @@ def run_compliance_checks(extraction: ExtractionResult, pdp_area_cm2: Optional[f
             f"Net quantity is qualified with '{extraction.misleading_quantifier_found}' — "
             "minimum/maximum/average/approximate declarations are not permitted on net weight under Rule 8; an exact net quantity is required."))
 
-    if not extraction.mfg_date and not extraction.exp_date and not extraction.dates_found:
+    # Missing mandatory MRP
+    if extraction.mrp_value is None and not extraction.references_other_panel:
         flags.append(ComplianceFlag(
-            "Rule 6(1)(d)/(f)", "warning",
-            "No manufacture/packing or expiry date pattern detected — verify manually or re-scan."))
+            "Rule 6(1)(e)", "violation",
+            "Maximum Retail Price (MRP) declaration is missing — mandatory declaration under Rule 6(1)(e)."))
 
+    # Missing mandatory Net Quantity
+    if extraction.net_qty_value is None and not extraction.references_other_panel:
+        flags.append(ComplianceFlag(
+            "Rule 6(1)(b)", "violation",
+            "Net quantity declaration is missing — mandatory declaration under Rule 6(1)(b)."))
+
+    # Missing mandatory Expiry Date / Best Before
+    if not extraction.exp_date and not extraction.references_other_panel:
+        flags.append(ComplianceFlag(
+            "Rule 6(1)(f)", "violation",
+            "Expiry date / use-by date / best-before declaration is missing — mandatory declaration under Rule 6(1)(f)."))
+
+    # Missing mandatory Date of Manufacture / Pkg
+    if not extraction.mfg_date and not extraction.dates_found and not extraction.references_other_panel:
+        flags.append(ComplianceFlag(
+            "Rule 6(1)(d)", "violation",
+            "Month and year of manufacture or pre-packaging is missing — mandatory declaration under Rule 6(1)(d)."))
+
+    # Missing mandatory Consumer Care details
     if not extraction.manufacturer_email and not extraction.manufacturer_phone \
-            and not extraction.toll_free_numbers:
+            and not extraction.toll_free_numbers and not extraction.references_other_panel:
         flags.append(ComplianceFlag(
-            "Rule 6(1)(a)/consumer care", "warning",
-            "No consumer-care phone, toll-free number, or email detected on this panel."))
+            "Rule 6(1)(a) / Consumer Care", "violation",
+            "Consumer care contact details (phone, email, or helpline) are missing — mandatory under Rule 6(1)(a)."))
 
-    if not extraction.manufacturer_name_address and not extraction.state_mentioned and not extraction.pincode_candidates:
+    # Missing mandatory Manufacturer Name and Address
+    if not extraction.manufacturer_name_address and not extraction.references_other_panel:
         flags.append(ComplianceFlag(
-            "Rule 6(1)(a)", "warning",
-            "Name and address of manufacturer/marketer not explicitly detected."))
+            "Rule 6(1)(a)", "violation",
+            "Name and complete address of the manufacturer/packer/importer is missing — mandatory declaration under Rule 6(1)(a)."))
+
+    # Missing Batch / Lot Number
+    if not extraction.batch_number and not extraction.references_other_panel:
+        flags.append(ComplianceFlag(
+            "Rule 6(1)(c)", "violation",
+            "Batch, lot, or code number declaration is missing — mandatory declaration under Rule 6(1)(c)."))
 
     if pdp_area_cm2 is not None and measured_font_height_mm is not None:
         required = required_min_height_mm(pdp_area_cm2, is_molded)

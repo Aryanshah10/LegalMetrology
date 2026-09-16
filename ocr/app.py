@@ -2,19 +2,20 @@ import os
 import shutil
 import uuid
 import cv2
-from fastapi import FastAPI, UploadFile, File, Request
+from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List
+import base64
 
 # Setup environment for PaddleOCR before importing
 os.environ["FLAGS_use_mkldnn"] = "0"
 os.environ["PADDLE_PDX_ENABLE_MKLDNN_BYDEFAULT"] = "False"
 os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
 
-from lm_compliance_engine import extract_fields, run_compliance_checks
-from report_generator import generate_pdf_report
+from ocr.lm_compliance_engine import extract_fields, run_compliance_checks
+from ocr.report_generator import generate_pdf_report
 
 app = FastAPI(title="Legal Metrology Compliance API")
 
@@ -37,7 +38,7 @@ def get_ocr():
         return ocr_instance, ocr_helpers
     try:
         from paddleocr import PaddleOCR
-        from paddleocr_test import (
+        from ocr.paddleocr_test import (
             _estimate_dpi,
             _pdp_area_cm2,
             _min_declaration_font_mm,
@@ -58,25 +59,34 @@ def get_ocr():
     }
     return ocr_instance, ocr_helpers
 
+import tempfile
+
 # Define paths
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND_DIR = os.path.join(BASE_DIR, "Frontend")
-TEMP_IMAGE_DIR = os.path.join(BASE_DIR, "ocr", "temp_uploads")
-REPORTS_DIR = os.path.join(BASE_DIR, "ocr", "reports")
+# Store temp uploads and reports outside the workspace so file watchers (Live Server, Uvicorn) don't trigger page reloads
+TEMP_IMAGE_DIR = os.path.join(tempfile.gettempdir(), "legal_metrology_temp_uploads")
+REPORTS_DIR = os.path.join(tempfile.gettempdir(), "legal_metrology_reports")
 
 os.makedirs(TEMP_IMAGE_DIR, exist_ok=True)
 os.makedirs(REPORTS_DIR, exist_ok=True)
 
 
 @app.post("/api/check")
-async def check_compliance(images: List[UploadFile] = File(...)):
+async def check_compliance(
+    images: List[UploadFile] = File(...),
+    common_name: str = Form(""),
+    brand_name: str = Form(""),
+    officer_name: str = Form("")
+):
     try:
         ocr, helpers = get_ocr()
     except RuntimeError as exc:
         return JSONResponse({"status": "error", "detail": str(exc)}, status_code=503)
 
     product_id = str(uuid.uuid4())[:8]
-    product_name = "Uploaded Product"
+    product_name = f"{common_name} ({brand_name})" if brand_name and common_name else (common_name or brand_name or "Uploaded Product")
+    active_officer = officer_name.strip() or "Compliance Verification Officer"
     
     # Save uploaded files temporarily
     saved_paths = []
@@ -137,7 +147,7 @@ async def check_compliance(images: List[UploadFile] = File(...)):
         output_path=pdf_path,
         product_name=product_name,
         check_id=f"CHK-{product_id.upper()}",
-        officer_name="Compliance Verification Officer",
+        officer_name=active_officer,
         image_names=panel_names,
         font_height_mm=min_font_mm,
         pdp_area_cm2=est_pdp_area,
@@ -149,6 +159,14 @@ async def check_compliance(images: List[UploadFile] = File(...)):
             os.remove(p)
         except:
             pass
+
+    # Read PDF bytes for frontend to upload to Supabase Storage
+    try:
+        with open(pdf_path, "rb") as f:
+            pdf_base64 = base64.b64encode(f.read()).decode("utf-8")
+    except Exception as e:
+        pdf_base64 = ""
+        print(f"Failed to read PDF for base64 encoding: {e}")
 
     # Build JSON response
     # We need to make sure fields are serializable
@@ -186,12 +204,18 @@ async def check_compliance(images: List[UploadFile] = File(...)):
             "severity": f.severity
         })
         
+    has_violations = any(f.severity == "violation" for f in flags)
     return JSONResponse({
         "status": "success",
+        "common_name": common_name,
+        "brand_name": brand_name,
+        "officer_name": active_officer,
         "pdf_url": f"/api/reports/{pdf_filename}",
+        "pdf_base64": pdf_base64,
+        "pdf_filename": pdf_filename,
         "extraction": ext_dict,
         "flags": flags_list,
-        "compliant": len(flags) == 0
+        "compliant": not has_violations
     })
 
 
@@ -220,4 +244,4 @@ app.mount("/Frontend", StaticFiles(directory=FRONTEND_DIR), name="frontend")
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=False)

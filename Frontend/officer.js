@@ -2,6 +2,7 @@ import { supabase } from './supabaseClient.js';
 import { initHeatmap } from './heatmap.js';
 import { initRepository } from './repository.js';
 import { initDashboard } from './dashboard.js';
+import { initCompanyViolations } from './company-violations.js';
 
 // Protect the officer route
 async function checkAuth() {
@@ -44,8 +45,8 @@ window.switchFeature = function(featureId, navElement) {
   // 4. Update the header feature breadcrumb text
   const featureNames = {
     dashboardFront: 'Dashboard Front',
+    companyViolations: 'Company Violations',
     contentVerification: 'Content Verification',
-    addBarcodeQR: 'Add Barcode / QR',
     heatmap: 'Regional Heatmap',
     repository: 'Product Repository'
   };
@@ -63,6 +64,11 @@ window.switchFeature = function(featureId, navElement) {
   // 6. Initialize the repository (filters + table) only when its view is opened
   if (featureId === 'repository') {
     initRepository();
+  }
+
+  // 7. Load company violations chart when its view is opened
+  if (featureId === 'companyViolations') {
+    initCompanyViolations();
   }
 };
 
